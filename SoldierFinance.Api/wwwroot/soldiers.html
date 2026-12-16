@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soldier financial records</title>
+<style>
+  :root { font-family: "Segoe UI", system-ui, sans-serif; color: #172b27; background: #eef2ed; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { background: #142f29; color: #fff; padding: 52px 24px 70px; }
+  .wrap { max-width: 1152px; margin: 0 auto; }
+  header p { margin: 0 0 11px; color: #bfd7cb; font-size: 13px; letter-spacing: .07em; }
+  h1 { margin: 0; font-size: clamp(32px, 5vw, 52px); letter-spacing: -.05em; line-height: 1.1; }
+  main { padding: 0 24px 32px; margin-top: -30px; }
+  .card { background: #fff; border: 1px solid #dbe4dd; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 32px #15392a0d; }
+  .toolbar { padding: 22px 24px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+  .search { flex: 1 1 220px; }
+  label { display: block; font-weight: 650; font-size: 13px; margin-bottom: 6px; }
+  input, select, button { font: inherit; }
+  input, select, .refresh { min-height: 42px; border: 1px solid #b4c6bb; border-radius: 8px; padding: 8px 12px; background: white; color: inherit; }
+  input { width: 100%; }
+  select { min-width: 156px; }
+  .refresh { background: #1e523f; border-color: #1e523f; color: white; cursor: pointer; font-weight: 650; }
+  .refresh:disabled { opacity: .6; cursor: wait; }
+  :focus-visible { outline: 3px solid #267450; outline-offset: 3px; }
+  #status { color: #415b50; font-size: 13px; margin: 0; padding: 0 24px 16px; }
+  #status.error { color: #9b2429; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 840px; font-size: 14px; }
+  th, td { padding: 14px 16px; border-top: 1px solid #e1e8e2; text-align: left; }
+  th:first-child, td:first-child { padding-left: 24px; }
+  th:last-child, td:last-child { padding-right: 24px; }
+  th { background: #edf3ee; white-space: nowrap; }
+  th button { padding: 0; border: 0; color: #274b3d; font-weight: 700; background: none; cursor: pointer; }
+  th button span { margin-left: 5px; color: #457560; }
+  td { color: #293d36; }
+  tbody tr:nth-child(even) { background: #f8faf8; }
+  tbody tr:hover { background: #edf6ef; }
+  .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .service { font-variant-numeric: tabular-nums; }
+  .name { font-weight: 650; }
+  .net { color: #205740; font-weight: 700; }
+  .empty { padding: 32px 24px; text-align: center; color: #415b50; }
+  .record-link { border: 0; background: none; padding: 0; color: #1e523f; cursor: pointer; text-align: left; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+  .details { margin-top: 20px; padding: 24px; }
+  .details h2 { margin: 0 0 8px; }
+  .details p { margin: 0 0 16px; color: #415b50; }
+  .pay-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .pay-layout section { background: #f7faf7; border: 1px solid #e1e8e2; padding: 16px; border-radius: 8px; }
+  .pay-layout h3 { margin: 0 0 10px; font-size: 15px; }
+  .pay-layout dl { margin: 0; }
+  .pay-layout dl div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; }
+  .pay-layout dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 600px) { header { padding: 34px 16px 57px; } main { padding-inline: 12px; } .toolbar { padding: 16px; } #status { padding-inline: 16px; } }
+</style>
+<script src="soldiers.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p>Soldier Financial Management System</p>
+    <h1>Soldier financial records</h1>
+  </div>
+</header>
+<main>
+  <section class="wrap card" aria-label="Soldier records">
+    <div class="toolbar">
+      <div class="search">
+        <label for="search">Find a soldier</label>
+        <input id="search" type="search" placeholder="Search by name or service number" autocomplete="off">
+      </div>
+      <div>
+        <label for="rank">Rank</label>
+        <select id="rank"><option value="">All ranks</option></select>
+      </div>
+      <button class="refresh" id="refresh" type="button">Refresh</button>
+    </div>
+    <p id="status" role="status">Loading records...</p>
+    <div class="scroll" role="region" aria-label="Sortable soldier table" tabindex="0">
+      <table aria-label="Soldier financial records">
+        <thead>
+          <tr>
+            <th scope="col"><button type="button" data-sort="id">ID<span aria-hidden="true"></span></button></th>
+            <th scope="col"><button type="button" data-sort="serviceNumber">Service number<span aria-hidden="true"></span></button></th>
+            <th scope="col" aria-sort="ascending"><button type="button" data-sort="fullName">Full name<span aria-hidden="true">↑</span></button></th>
+            <th scope="col"><button type="button" data-sort="rank">Rank<span aria-hidden="true"></span></button></th>
+            <th scope="col"><button type="button" data-sort="payGrade">Pay grade<span aria-hidden="true"></span></button></th>
+            <th scope="col" class="number"><button type="button" data-sort="monthlyPay">Monthly pay<span aria-hidden="true"></span></button></th>
+            <th scope="col" class="number"><button type="button" data-sort="monthlyDeductions">Deductions<span aria-hidden="true"></span></button></th>
+            <th scope="col" class="number"><button type="button" data-sort="netMonthlyPay">Net monthly pay<span aria-hidden="true"></span></button></th>
+          </tr>
+        </thead>
+        <tbody id="records"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="wrap card details" id="payroll-details" aria-labelledby="payroll-heading" hidden>
+    <h2 id="payroll-heading" tabindex="-1"></h2>
+    <p id="payroll-meta"></p>
+    <div class="pay-layout" id="payroll-breakdown"></div>
+  </section>
+</main>
+</body>
+</html>
